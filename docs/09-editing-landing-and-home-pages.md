@@ -4,66 +4,68 @@
 
 | What you want to change | Where to edit |
 |-------------------------|----------------|
-| Public `/redpanda` text, layout, bullet list, button label | **Server file** `public/redpanda/index.php` |
-| Logo, site name, login branding | **Moodle admin** → Tenant Appearance |
-| Page after login (dashboard) | **Moodle admin** → MuTMS Home → **Redpanda Home** |
+| Public `/redpanda` content (blocks, HTML) | **Tenant management → Redpanda → Home pages management** |
+| Logo, site name, login branding | **Tenant appearance** |
+| Same page after login | Same **Redpanda Home** page (cohort-restricted) |
+| Sign-in link on landing | HTML block → `https://learn.datacouch.io/redpanda/login` |
 
 ---
 
-## 1. Public landing page (`/redpanda`)
+## 1. Public page (`/redpanda`)
 
-### File location
+### How it works
 
-| Environment | Path |
-|-------------|------|
-| Server | `/var/www/html/moodle/public/redpanda/index.php` |
-| This repo | [artifacts/php/redpanda/index.php](../artifacts/php/redpanda/index.php) |
+| Visitor | Experience |
+|---------|------------|
+| Guest | URL stays **`/redpanda/`**; PHP includes muhome page **Redpanda Home** in the same request |
+| Logged in | Redirect to `/admin/tool/muhome/?pageid=2` (or current page id) |
 
-### What is hardcoded in PHP
+Entry script: [artifacts/php/redpanda/index.php](../artifacts/php/redpanda/index.php)
 
-These lines are plain HTML `echo` statements you can edit freely:
+### Edit content in Moodle
 
-- Headline colour (`#E65235`)
-- Subtitle: *“Your dedicated space for courses…”*
-- Feature bullet list (three `<li>` items)
-- Footer: *“Bookmark this page…”*
-- Button text: *“Sign in to Redpanda”*
+**Preferred path (tenant-scoped):**
 
-### What comes from Moodle automatically
+1. **Tenant management → Redpanda → Home pages management**
+2. Open **Redpanda Home**
+3. Turn editing on → edit blocks in **content** region
 
-| Element | Source |
-|---------|--------|
-| Page `<title>` | Tenant `sitefullname` (e.g. Redpanda Learning) |
-| Logo image | `tool_mutenancy\local\appearance::get_logo_url()` |
-| Sign in link target | `/redpanda/login/` (hardcoded in PHP) |
+**Alternative (global admin):**
 
-### How to edit safely
+**Site administration → Plugins → Custom home pages → Home pages management**
 
-```bash
-ssh dcmoodle
-sudo cp /var/www/html/moodle/public/redpanda/index.php{,.bak}
-sudo nano /var/www/html/moodle/public/redpanda/index.php
-# Save, then verify:
-curl -sk https://learn.datacouch.io/redpanda/ | grep -E '<h1|Sign in'
-```
+Both edit the **same** page if it is scoped to the Redpanda category.
 
-No Moodle upgrade required for text-only edits.
+Direct URL (admins): https://learn.datacouch.io/admin/tool/muhome/?pageid=2
+
+### Page context (critical)
+
+The home page must use the **Redpanda course category context** (management category “Redpanda”), **not**:
+
+- System context (would hijack main Datacouch home for guests)
+- Tenant context only (shows “No pages found” under Tenant management menu)
+
+Production snapshot: page id **2**, context id **64**, name **Redpanda Home**.
+
+### Sign-in button
+
+In your HTML block, link to:
+
+`https://learn.datacouch.io/redpanda/login`
 
 ---
 
 ## 2. Tenant appearance (logo & name)
 
-### Admin URL
-
-https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2
+**URL:** https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2
 
 (Navigation: **Site administration → Multi-tenancy → Tenants → Redpanda → Appearance**)
 
-### Typical settings
+Typical settings:
 
-- **Site full name** — shown on login and landing title
-- **Logo** — uploaded image used on login and landing
-- **Theme / brand colour** — `#E65235` for Redpanda
+- **Site full name** — Redpanda Learning  
+- **Logo** — tenant logo  
+- **Brand colour** — `#E65235`  
 
 After saving:
 
@@ -71,53 +73,52 @@ After saving:
 ssh dcmoodle 'sudo -u www-data php /var/www/html/moodle/admin/cli/purge_caches.php'
 ```
 
-MuTMS appearance docs: https://docs.mutms.org/mutenancy/management/
-
 ---
 
-## 3. Post-login home (Redpanda Home)
+## 3. Single home page for guests and members
 
-### Admin
+Production uses **one** page: **Redpanda Home**
 
-**Site administration → Multi-tenancy → Home pages** (tool_muhome)
+| Setting | Value |
+|---------|--------|
+| Guest visible | Yes |
+| Visible to all users | No |
+| Cohort visibility | Redpanda cohort(s) |
+| Replace Home menu | Yes |
+| Priority | 100 |
+| Context | Redpanda **category** |
 
-Edit page: **Redpanda Home**
-
-| Setting | Recommendation |
-|---------|----------------|
-| Audience / cohort | Redpanda tenant cohort only |
-| Replace Home menu | **Yes** — users land here after login |
-| Blocks | Add course lists, HTML, program blocks per MuTMS Home docs |
-
-MuTMS Home installation: https://docs.mutms.org/muhome/installation/
+Delete duplicate pages (old “Redpanda Landing”, extra “home” copies) to avoid confusion.
 
 ### wantsurl after login
 
-`public/redpanda/login/index.php` redirects to:
-
-`/admin/tool/muhome/?pageid={id of Redpanda Home}`
-
-If you recreate the home page, update the page name lookup or hardcode the new `pageid` in both:
-
-- `public/redpanda/index.php` (logged-in redirect)
-- `public/redpanda/login/index.php` (`$defaultwantsurl`)
+`public/redpanda/login/index.php` sets default wantsurl to **Redpanda Home** by name. If you recreate the page, keep the name or update both PHP files.
 
 ---
 
-## 4. “Redpanda Landing” muhome page (not used)
+## 4. “No pages found” under Tenant management
 
-A guest muhome page **Redpanda Landing** exists in the database but is **not** used for the live public URL because guest HTML blocks did not display correctly in the content region.
+**Cause:** Page stored in **tenant context** instead of **category context**.
 
-**Do not** point clients to a muhome URL for public marketing unless you fix block configuration for guest role.
+**Fix:** Move page to Redpanda category via **Move** in Home pages management, or CLI:
+
+```bash
+# Use tool_muhome page::move() — see 12-complete-replication-guide.md Phase 3
+```
+
+After move, **Tenant management → Redpanda → Home pages management** lists the page.
 
 ---
 
-## 5. Moving landing content into Moodle later (optional project)
+## 5. Logout lands on main site
 
-To make the landing CMS-editable:
+**Cause:** Logout redirect plugin not enabled.
 
-1. Fix guest access to muhome HTML blocks, **or**
-2. Use a dedicated **static page** / **custom front page** in tenant context, **or**
-3. Keep PHP landing (simplest, current production approach)
+**Fix:** Install [13-supporting-plugins.md](13-supporting-plugins.md) (`auth_tenantlogout` + `local_tenantentry`).
 
-Current approach trades CMS editing for reliability and full control of guest experience.
+---
+
+## References
+
+- MuTMS Home: https://docs.mutms.org/muhome/
+- MuTMS appearance: https://docs.mutms.org/mutenancy/management/

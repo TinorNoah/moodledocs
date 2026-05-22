@@ -6,75 +6,65 @@
 |-------|--------|
 | Database id | `2` |
 | Name | Redpanda |
-| idnumber | `redpanda` (used in URLs: `?tenant=redpanda`) |
-| loginshow | `0` — **private** (hidden from global login tenant list) |
+| idnumber | `redpanda` |
+| loginshow | `0` (private) |
 | sitefullname | Redpanda Learning |
-| Brand colour | `#E65235` (Boost theme override via tenant appearance) |
-| Archived | No |
+| Brand colour | `#E65235` |
+| Category context id | `64` (course category for tenant) |
+| Tenant context id | `65` |
 
-The incorrect tenant with idnumber `RP` was **deleted** and recreated with idnumber `redpanda`.
+The incorrect tenant with idnumber `RP` was deleted; production uses **`redpanda`** only.
 
 ## Admin UI paths
 
 | Task | Location |
 |------|----------|
 | List tenants | **Site administration → Multi-tenancy → Tenants** |
-| Edit tenant | https://learn.datacouch.io/admin/tool/mutenancy/index.php |
-| Appearance (logo, name, colours) | https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2 |
-| Assign users to tenant | Tenant members / cohort mapping (MuTMS UI) |
+| Appearance | https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2 |
+| **Home pages (tenant menu)** | **Tenant management → Redpanda → Home pages management** |
+| Global home pages | **Site administration → Plugins → Custom home pages** |
 
-MuTMS tenant management: https://docs.mutms.org/mutenancy/management/
+## tool_muhome — Redpanda Home (single page)
 
-## Creating a similar tenant (replication)
+| Setting | Production value |
+|---------|------------------|
+| Page name | **Redpanda Home** |
+| Page id | `2` |
+| Context | Redpanda **course category** (not system, not tenant-only) |
+| Guest visible | Yes |
+| Visible to all users | No |
+| Cohort visibility | Redpanda cohort(s) |
+| Replace Home menu | Yes |
+| Priority | 100 |
 
-1. **Site administration → Multi-tenancy → Add tenant**
-2. Set **idnumber** to a lowercase slug (e.g. `acme`) — used in `?tenant=acme`
-3. Set **loginshow**:
-   - `0` = private (dedicated URLs only, recommended for B2B clients)
-   - `1` = listed on global login picker
-4. Configure **Appearance**: logo, site short name, full name
-5. Create cohort / member rules per MuTMS docs
-6. Add **tool_muhome** page scoped to tenant cohort (see below)
+**Do not** create separate “Landing” + “Home” duplicates unless you know the routing — production uses **one** page for both public and authenticated experiences (guests via `/redpanda/` include; members via redirect).
 
-## tool_muhome pages
+### Create / replicate
 
-| Page name | Audience | Purpose |
-|-----------|----------|---------|
-| Redpanda Home | Authenticated users in tenant cohort | Post-login dashboard; **Replace Home menu** enabled |
-| Redpanda Landing | Guests (attempted) | Not used for live traffic — guest blocks did not render reliably |
+1. Enable **tool_muhome** and **Replace Home menu** (plugin settings)
+2. Add page under **Redpanda category** context
+3. Configure table above
+4. Confirm **Tenant management → Redpanda → Home pages management** lists the page
 
-MuTMS Home plugin: https://docs.mutms.org/muhome/
+If “No pages found”, page is in wrong context — see [09-editing-landing-and-home-pages.md](09-editing-landing-and-home-pages.md).
 
-Configure **Redpanda Home**:
+## Creating another tenant
 
-1. **Site administration → Multi-tenancy → Home pages** (or MuTMS Home admin)
-2. Edit **Redpanda Home**
-3. Scope to Redpanda cohort
-4. Enable **Replace Home menu** so users land here after login
+1. Add tenant; idnumber = lowercase slug (`acme`)
+2. `loginshow = 0` for dedicated URLs
+3. Appearance + one muhome page in **that tenant’s category context**
+4. Copy `public/redpanda/` → `public/acme/`, update strings
+5. Extend nginx snippet
+6. Logout redirect uses `/acme/` automatically when plugins installed
 
-## Tenant isolation verification
+## Isolation
 
-These checks were run successfully (11/11) during implementation:
+Re-test when adding courses or cohort rules:
 
-- User in tenant A cannot enrol/view tenant B courses
-- Login with `?tenant=redpanda` applies Redpanda branding
-- Admin functions remain on main site context
+- Tenant member cannot access other tenants’ courses
+- `?tenant=redpanda` applies Redpanda branding
 
-Re-run isolation tests when adding courses or changing cohort rules.
+## References
 
-## Courses and programs
-
-Assign courses to the Redpanda cohort / tenant per MuTMS program tools (`tool_muprog`, certifications via `tool_mucertify`):
-
-- https://docs.mutms.org/muprog/
-- https://docs.mutms.org/mucertify/
-
-## Theme
-
-Production uses core **Boost** with tenant appearance overrides. Logo file is served via `pluginfile.php` for tenant context.
-
-Example logo URL pattern:
-
-`https://learn.datacouch.io/pluginfile.php/65/core_admin/logo/0x200/1779445851/redpanda.png`
-
-(Context id may change if tenant is recreated.)
+- https://docs.mutms.org/mutenancy/management/
+- https://docs.mutms.org/muhome/

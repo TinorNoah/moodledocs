@@ -4,64 +4,59 @@
 
 | Purpose | URL | Notes |
 |---------|-----|-------|
-| **Public landing (share)** | https://learn.datacouch.io/redpanda | Guests see marketing copy; logged-in users redirect to Home |
-| **Login (share)** | https://learn.datacouch.io/redpanda/login | Tenant locked; no “Select Course” switcher |
+| **Public page (share)** | https://learn.datacouch.io/redpanda | Guests: muhome content, URL stays `/redpanda/` |
+| **Login (share)** | https://learn.datacouch.io/redpanda/login | Tenant locked; no “Select Course” |
+| After login (members) | https://learn.datacouch.io/admin/tool/muhome/?pageid=2 | **Redpanda Home** |
+| Main site | https://learn.datacouch.io/ | Datacouch (tenant reset on front page) |
+| After logout (members) | https://learn.datacouch.io/redpanda/ | Via `auth_tenantlogout` |
 | Legacy short link | https://learn.datacouch.io/t/redpanda | 302 → `/redpanda/` |
-| Standard Moodle login | https://learn.datacouch.io/login/index.php | Main site (Datacouch) when no tenant cookie |
-| Tenant query login | https://learn.datacouch.io/login/index.php?tenant=redpanda | Works; selector hidden for private tenant |
-| After login home | https://learn.datacouch.io/admin/tool/muhome/?pageid=1 | **Redpanda Home** (page id may vary) |
+| Query login | https://learn.datacouch.io/login/index.php?tenant=redpanda | Selector hidden (`loginshow=0`) |
 
-## User journey (guest → learner)
+## Guest journey
 
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant L as /redpanda landing
-    participant Lg as /redpanda/login
-    participant M as Moodle auth
-    participant H as Redpanda Home
+    participant R as /redpanda/
+    participant M as muhome page
+    participant L as /redpanda/login
 
-    U->>L: Open public URL
-    L->>U: Branded landing + Sign in
-    U->>Lg: Click Sign in
-    Lg->>Lg: tenancy::switch(redpanda)
-    Lg->>M: Include login/index.php
-    U->>M: Submit credentials
-    M->>H: Redirect wantsurl
+    U->>R: Open /redpanda/
+    R->>M: switch tenant + include muhome
+    M->>U: Redpanda Home content
+    U->>L: Sign in
+    L->>U: Branded login form
 ```
 
-## User journey (returning logged-in user)
+## Member journey
 
-1. Opens `/redpanda`
-2. Script detects session → redirect to **Redpanda Home** (`tool_muhome`)
+1. Open `/redpanda/login/` → log in  
+2. Redirect to **Redpanda Home** (muhome)  
+3. Log out → redirect to **`/redpanda/`** (public page), not main `/`
 
 ## TENANT cookie
 
-MuTMS sets a `TENANT` cookie (name may include site prefix from `$CFG->sessioncookie`).
+MuTMS sets `TENANT` cookie (may be prefixed by `$CFG->sessioncookie`).
 
-- Value `0` = main site
-- Value `2` = Redpanda tenant id (production)
+| Value | Meaning |
+|-------|---------|
+| `0` | Main site |
+| `2` | Redpanda (production tenant id) |
 
-If a user previously logged into Redpanda, visiting `/login/index.php` **without** query params may still show Redpanda branding because of the cookie. The tenant switcher is **hidden** when `loginshow = 0`.
+`local_tenantentry` clears active tenant when visiting `/` without `?tenant=`.
 
 ## What to send clients
 
-**Recommended pair:**
-
 ```
-Landing:  https://learn.datacouch.io/redpanda
-Login:    https://learn.datacouch.io/redpanda/login
+Public:  https://learn.datacouch.io/redpanda
+Login:   https://learn.datacouch.io/redpanda/login
 ```
 
-Avoid sharing only `/login/index.php` — it exposes the generic Moodle path and may confuse users with the main Datacouch branding when cookies are cleared.
+## Adding tenant `acme`
 
-## Adding another tenant’s URLs
+1. Copy `artifacts/php/redpanda/` → `public/acme/`  
+2. Replace `redpanda` / page names in PHP  
+3. Duplicate nginx locations ([06-nginx-configuration.md](06-nginx-configuration.md))  
+4. MuTMS tenant idnumber `acme` → logout redirect `/acme/` automatically  
 
-For tenant idnumber `acme`:
-
-1. Copy `artifacts/php/redpanda/` → `public/acme/`
-2. Replace `redpanda` / `Redpanda Home` strings in PHP
-3. Duplicate nginx locations in `moodle-tenant-redirects.conf` (see [06-nginx-configuration.md](06-nginx-configuration.md))
-4. `sudo nginx -t && sudo systemctl reload nginx`
-
-Server cheat sheet copy: `/var/www/html/moodle/TENANT_ENTRY_POINTS.md`
+Server cheat sheet (optional): `/var/www/html/moodle/TENANT_ENTRY_POINTS.md`

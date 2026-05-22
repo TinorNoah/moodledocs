@@ -1,74 +1,82 @@
 # learn.datacouch.io — MuTMS & Redpanda Documentation
 
-Complete, reproducible documentation for the **2026-05-22** work on [https://learn.datacouch.io](https://learn.datacouch.io): patching Moodle 5.1 with **MuTMS multi-tenancy**, installing the full MuTMS plugin suite, configuring the **Redpanda** tenant, and publishing dedicated public URLs (`/redpanda`, `/redpanda/login`).
+Complete, reproducible documentation for **learn.datacouch.io**: Moodle 5.1 + **MuTMS multi-tenancy**, the **Redpanda** tenant, public URLs (`/redpanda`, `/redpanda/login`), supporting plugins, and operations.
 
-This repository is **documentation and deployment artifacts only**. It does not contain the full Moodle codebase, database dumps, or secrets.
+This repository is **documentation and deployment artifacts only** (not the full Moodle tree, DB dumps, or secrets).
 
-## Who this is for
+## Start here
 
-- Engineers replicating the same setup on another server
-- Operators maintaining learn.datacouch.io after Moodle or MuTMS upgrades
-- Client-facing teams who need the correct Redpanda URLs and admin paths
+| Audience | Document |
+|----------|----------|
+| **Replicate entire setup** | **[12 — Complete replication guide](docs/12-complete-replication-guide.md)** (step-by-step, nothing omitted) |
+| Operators / upgrades | [03 — Operations & upgrades](docs/03-operations-and-upgrades.md) |
+| After any change | [11 — Verification checklist](docs/11-verification-checklist.md) |
 
 ## Quick links (live site)
 
 | Resource | URL |
 |----------|-----|
 | Main site | https://learn.datacouch.io |
-| Redpanda public landing | https://learn.datacouch.io/redpanda |
+| Redpanda public page | https://learn.datacouch.io/redpanda |
 | Redpanda login (share with users) | https://learn.datacouch.io/redpanda/login |
-| Redpanda tenant appearance (admin) | https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2 |
+| Redpanda tenant appearance | https://learn.datacouch.io/admin/tool/mutenancy/tenant_appearance.php?id=2 |
+| Redpanda home pages (tenant menu) | Tenant management → Redpanda → Home pages management |
 | MuTMS tenants admin | https://learn.datacouch.io/admin/tool/mutenancy/index.php |
 
 ## Documentation index
 
 | # | Document | Description |
 |---|----------|-------------|
-| 00 | [Overview & timeline](docs/00-overview-and-timeline.md) | What was done today, outcomes, architecture |
-| 01 | [Server environment](docs/01-server-environment.md) | Host, SSH, stack, paths, access |
-| 02 | [MuTMS installation](docs/02-mutms-installation.md) | Core patch, plugins, upgrade, errors fixed |
-| 03 | [Operations & upgrades](docs/03-operations-and-upgrades.md) | Backups, maintenance, future Moodle updates |
-| 04 | [Redpanda tenant](docs/04-redpanda-tenant-configuration.md) | Tenant record, branding, home pages, isolation |
-| 05 | [Tenant entry URLs](docs/05-tenant-entry-urls-and-user-journeys.md) | URL map, cookies, journeys |
-| 06 | [Nginx configuration](docs/06-nginx-configuration.md) | Pretty URLs, fastcgi, includes |
-| 07 | [Custom PHP entry points](docs/07-custom-php-entry-points.md) | `public/redpanda/` scripts (full source) |
-| 08 | [Login customisation](docs/08-login-customisation.md) | Hiding “Select Course” tenant switcher |
-| 09 | [Editing content](docs/09-editing-landing-and-home-pages.md) | What to edit in PHP vs Moodle UI |
+| 00 | [Overview & timeline](docs/00-overview-and-timeline.md) | Architecture, phases, outcomes |
+| 01 | [Server environment](docs/01-server-environment.md) | Host, SSH, stack, paths |
+| 02 | [MuTMS installation](docs/02-mutms-installation.md) | Core patch, plugins, upgrade |
+| 03 | [Operations & upgrades](docs/03-operations-and-upgrades.md) | Backups, maintenance, Moodle updates |
+| 04 | [Redpanda tenant](docs/04-redpanda-tenant-configuration.md) | Tenant record, branding, home page |
+| 05 | [Tenant entry URLs](docs/05-tenant-entry-urls-and-user-journeys.md) | URL map, cookies, journeys, logout |
+| 06 | [Nginx configuration](docs/06-nginx-configuration.md) | Pretty URLs, fastcgi |
+| 07 | [Custom PHP entry points](docs/07-custom-php-entry-points.md) | `public/redpanda/` scripts |
+| 08 | [Login customisation](docs/08-login-customisation.md) | Hide “Select Course” switcher |
+| 09 | [Editing content](docs/09-editing-landing-and-home-pages.md) | Muhome, category context, admin paths |
 | 10 | [Troubleshooting](docs/10-troubleshooting.md) | Common failures and fixes |
-| 11 | [Verification checklist](docs/11-verification-checklist.md) | Step-by-step validation after changes |
+| 11 | [Verification checklist](docs/11-verification-checklist.md) | Validation after changes |
+| 12 | **[Complete replication guide](docs/12-complete-replication-guide.md)** | **Full install checklist** |
+| 13 | [Supporting plugins](docs/13-supporting-plugins.md) | `local_tenantentry`, `auth_tenantlogout` |
 
-## Artifacts (copy to server)
+## Artifacts (deploy to server)
 
-| File | Deploy to |
-|------|-----------|
+| Artifact | Deploy to |
+|----------|-----------|
 | [artifacts/nginx/moodle-tenant-redirects.conf](artifacts/nginx/moodle-tenant-redirects.conf) | `/etc/nginx/snippets/moodle-tenant-redirects.conf` |
-| [artifacts/php/redpanda/index.php](artifacts/php/redpanda/index.php) | `/var/www/html/moodle/public/redpanda/index.php` |
-| [artifacts/php/redpanda/login/index.php](artifacts/php/redpanda/login/index.php) | `/var/www/html/moodle/public/redpanda/login/index.php` |
-| [artifacts/patches/login-index-tenant-selector.patch](artifacts/patches/login-index-tenant-selector.patch) | Apply to `public/login/index.php` after Moodle core upgrades |
+| [artifacts/php/redpanda/index.php](artifacts/php/redpanda/index.php) | `public/redpanda/index.php` |
+| [artifacts/php/redpanda/login/index.php](artifacts/php/redpanda/login/index.php) | `public/redpanda/login/index.php` |
+| [artifacts/php/local/tenantentry/](artifacts/php/local/tenantentry/) | `public/local/tenantentry/` |
+| [artifacts/php/auth/tenantlogout/](artifacts/php/auth/tenantlogout/) | `public/auth/tenantlogout/` |
+| [artifacts/patches/login-index-tenant-selector.patch](artifacts/patches/login-index-tenant-selector.patch) | Apply to `public/login/index.php` after core upgrades |
 
-## External references (MuTMS & Moodle)
+After deploying plugins: `php admin/cli/upgrade.php --non-interactive`, set `auth` to `email,tenantlogout`, purge caches.
 
-- MuTMS documentation: https://docs.mutms.org/
-- MuTMS multi-tenancy git installation: https://docs.mutms.org/mutenancy/git-installation/
-- MuTMS patches repository: https://github.com/mutms/patches
-- MuTMS plugins releases: https://github.com/mutms/mutms/releases
-- Moodle 5.1 docs: https://docs.moodle.org/501/en/
-- Moodle upgrade CLI: https://docs.moodle.org/501/en/Upgrading_via_command_line
+## External references
 
-## Current production state (snapshot)
+- MuTMS: https://docs.mutms.org/
+- MuTMS git install: https://docs.mutms.org/mutenancy/git-installation/
+- Patches: https://github.com/mutms/patches
+- Plugins: https://github.com/mutms/mutms/releases
+- Moodle 5.1: https://docs.moodle.org/501/en/
+
+## Production snapshot (2026-05-22)
 
 | Item | Value |
 |------|--------|
-| Date of work | 2026-05-22 |
-| Moodle | 5.1.4 with patch `mutenancy-5.1.4-01` |
+| Moodle | 5.1.4 + patch `mutenancy-5.1.4-01` |
 | Code root | `/var/www/html/moodle` |
 | Web root | `/var/www/html/moodle/public` |
 | Git rollback tag | `pre-mutms-20260522` |
-| Pre-change backup dir | `/var/backups/moodle/pre-mutms-2026-05-22_09-44-04/` |
 | Redpanda tenant id | `2` |
 | Redpanda idnumber | `redpanda` |
+| MuTMS Home page | **Redpanda Home** (id 2, category context) |
+| Auth stack | `email,tenantlogout` |
+| Local plugin | `local_tenantentry` |
 
 ## License
 
-Documentation: © DataCouch — internal operations use.  
-MuTMS and Moodle are GPL; follow their respective licenses when deploying code.
+Documentation: internal operations use. MuTMS and Moodle are GPL.

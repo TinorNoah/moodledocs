@@ -4,105 +4,79 @@
 
 ### `tool_mutenancy requires patch mutenancy-5.1.4-01`
 
-**Cause:** Plugin v5.1.4 installed but core patch still at 5.1.3 level.
+Merge `patch/mutenancy/MOODLE_501_STABLE`; verify `patch/mutenancy.php`.
 
-**Fix:** Merge `mutms-patches` branch `patch/mutenancy/MOODLE_501_STABLE`. Verify `patch/mutenancy.php` shows `mutenancy-5.1.4-01`.
+### Missing dependencies on upgrade
 
-### Upgrade stops: missing dependencies (`enrol_muprog`, blocks, `customfield_mutrain`)
-
-**Cause:** Full MuTMS suite requires dependency plugins.
-
-**Fix:** Install repos listed in [02-mutms-installation.md](02-mutms-installation.md) §4c, then re-run `upgrade.php`.
-
-### `detected dubious ownership in repository`
-
-```bash
-sudo git config --global --add safe.directory /var/www/html/moodle
-```
+Install `enrol_muprog`, blocks, `customfield_mutrain` — see [02-mutms-installation.md](02-mutms-installation.md).
 
 ## Nginx / PHP
 
-### `/redpanda` returns PHP source or download
+### `/redpanda` returns PHP source
 
-**Cause:** PHP not passed to FPM for custom path.
+Add `location = /redpanda/index.php` with `fastcgi_pass` — [06-nginx-configuration.md](06-nginx-configuration.md).
 
-**Fix:** Use explicit `location = /redpanda/index.php` with `fastcgi_pass` (see [06-nginx-configuration.md](06-nginx-configuration.md)).
+### `/redpanda/login` shows landing
 
-### `/redpanda/login` shows landing page instead of login
+Separate nginx locations for `/redpanda/` and `/redpanda/login/`.
 
-**Cause:** Over-broad `location ^~ /redpanda/` rewriting all paths to landing `index.php`.
+### `/redpanda` redirects to main login
 
-**Fix:** Separate locations for `/redpanda/` and `/redpanda/login/` (current snippet in artifacts).
+Guest lost tenant on redirect. Deploy current [index.php](../artifacts/php/redpanda/index.php) (include muhome in same request).
 
-### Cloudflare shows old page but origin is correct
+## Login / tenant switch
 
-```bash
-ssh dcmoodle 'curl -skI https://127.0.0.1/redpanda/ -H "Host: learn.datacouch.io"'
-```
+### `Tenant members cannot switch tenant`
 
-Purge Cloudflare cache for `/redpanda` and `/redpanda/login` if needed.
+**Cause:** `local_tenantentry` called `switch(0)` on `/redpanda/login/index.php` or muhome.
 
-## Redpanda login wrapper
+**Fix:** Redeploy [after_config.php](../artifacts/php/local/tenantentry/classes/callback/after_config.php) — only reset on `/index.php`.
 
 ### `Failed opening required '../config.php'`
 
-**Cause:** Including `login/index.php` without changing working directory.
+Use `chdir()` before `require login/index.php` in login wrapper.
 
-**Fix:** Use `chdir($logindir)` before `require`, as in [artifacts/php/redpanda/login/index.php](../artifacts/php/redpanda/login/index.php).
+### “Select Course” still visible
 
-### `Call to undefined method ...::css_code()`
+Re-apply [login-index-tenant-selector.patch](../artifacts/patches/login-index-tenant-selector.patch).
 
-**Cause:** Attempted inline CSS via non-existent API.
+## MuTMS Home
 
-**Fix:** Use `$CFG->tool_mutenancy_hide_login_selector` patch, not CSS hack.
+### Tenant menu: “No pages found”
 
-## Tenant selector (“Select Course”)
+**Cause:** Page in tenant context, not category context.
 
-### Visible on `/login/index.php` but not `/redpanda/login`
+**Fix:** Move page to Redpanda **category** — [09-editing-landing-and-home-pages.md](09-editing-landing-and-home-pages.md).
 
-**Cause:** Hide flag only set on dedicated wrapper; user has `TENANT` cookie.
+### Main site `/` shows Redpanda
 
-**Fix:** Ensure [login-index-tenant-selector.patch](../artifacts/patches/login-index-tenant-selector.patch) is applied for `loginshow=0` tenants.
+**Cause:** Guest-visible page in **system** context, or `TENANT` cookie without reset.
 
-### Selector broke after Moodle update
+**Fix:** Page in category context with `tenantid`; install `local_tenantentry`.
 
-**Cause:** `login/index.php` overwritten by upstream.
+### Three duplicate home pages
 
-**Fix:** Re-apply patch from `artifacts/patches/`.
+Delete duplicates in Home pages management; keep one **Redpanda Home**.
 
-## Tenant / content
+## Logout
 
-### `invalidtenant` on `/redpanda`
+### Still redirects to `https://learn.datacouch.io/`
 
-**Cause:** No tenant with idnumber `redpanda` or tenant archived.
+1. Confirm `auth` = `email,tenantlogout` (or your auth + `tenantlogout`)
+2. **Plugins → Authentication** — enable **Tenant logout redirect**
+3. **Local plugins → Tenant entry URLs** — enable logout redirect
+4. Purge caches
 
-**Fix:** Recreate tenant in MuTMS admin; match idnumber in PHP files.
-
-### Guest muhome landing empty
-
-**Cause:** HTML blocks not visible to guest role in content region.
-
-**Workaround:** Use PHP landing (`public/redpanda/index.php`) — current production approach.
-
-## Database / backup
-
-### `pg_dump` permission denied during backup
-
-Run backup as user with DB access; store credentials only in `/etc/moodle/backup.env` (mode 640).
+See [13-supporting-plugins.md](13-supporting-plugins.md).
 
 ## Rollback
 
 | Symptom | Action |
 |---------|--------|
-| Site white screen after patch | Maintenance on; checkout `pre-mutms-20260522`; restore DB |
-| MuTMS plugins incompatible | Pin plugin tags from known-good release on GitHub |
-| Partial nginx break | `sudo nginx -t` before reload; keep backup of snippet |
+| White screen after patch | Maintenance; `git checkout pre-mutms-*`; restore DB |
+| Broken nginx | `nginx -t` before reload |
 
-## Getting help
+## References
 
-| Resource | Link |
-|----------|------|
-| MuTMS docs | https://docs.mutms.org/ |
-| MuTMS GitHub issues | https://github.com/mutms/mutms/issues |
-| Moodle docs | https://docs.moodle.org/501/en/ |
-| This deployment | Open issue on moodledocs GitHub repo |
+- https://docs.mutms.org/
+- [12-complete-replication-guide.md](12-complete-replication-guide.md)
