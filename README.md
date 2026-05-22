@@ -48,6 +48,7 @@ This repository is **documentation and deployment artifacts only** (not the full
 |----------|-----------|
 | [artifacts/nginx/moodle-tenant-redirects.conf](artifacts/nginx/moodle-tenant-redirects.conf) | `/etc/nginx/snippets/moodle-tenant-redirects.conf` |
 | [artifacts/php/redpanda/index.php](artifacts/php/redpanda/index.php) | `public/redpanda/index.php` |
+| [artifacts/php/redpanda/guest_landing.php](artifacts/php/redpanda/guest_landing.php) | `public/redpanda/guest_landing.php` |
 | [artifacts/php/redpanda/login/index.php](artifacts/php/redpanda/login/index.php) | `public/redpanda/login/index.php` |
 | [artifacts/php/local/tenantentry/](artifacts/php/local/tenantentry/) | `public/local/tenantentry/` |
 | [artifacts/php/auth/tenantlogout/](artifacts/php/auth/tenantlogout/) | `public/auth/tenantlogout/` |

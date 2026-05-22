@@ -14,9 +14,11 @@
 ```
 public/
   redpanda/
-    index.php          ← public entry (/redpanda/)
+    index.php                        ← public entry (/redpanda/)
+    guest_landing.php                ← guest hero + cards (HTML)
+    update_member_welcome_block.php  ← CLI: refresh logged-in HTML block
     login/
-      index.php        ← dedicated login (/redpanda/login/)
+      index.php                      ← dedicated login (/redpanda/login/)
 ```
 
 Canonical copies: [artifacts/php/redpanda/](../artifacts/php/redpanda/)
@@ -25,14 +27,14 @@ Canonical copies: [artifacts/php/redpanda/](../artifacts/php/redpanda/)
 
 | Step | Action |
 |------|--------|
-| 1 | Load `config.php`, mutenancy + muhome libs |
+| 1 | Load `config.php`, mutenancy + muhome + appearance libs |
 | 2 | `tenant::fetch_by_idnumber('redpanda')` — fail if missing/archived |
-| 3 | `tenancy::switch()` + `force_current_tenantid()` for guest context |
-| 4 | Resolve page **Redpanda Home** (fallback name: Redpanda Landing) |
+| 3 | `tenancy::switch()` + `force_current_tenantid()` |
+| 4 | Resolve page **Redpanda Home** for logged-in redirect |
 | 5 | If logged in → redirect `/admin/tool/muhome/?pageid={id}` |
-| 6 | If guest → set `pageid`, `chdir` to muhome, `require` muhome `index.php` **in same request** |
+| 6 | If guest → Moodle `header`, render `guest_landing.php`, `footer` |
 
-Guests stay on `/redpanda/` in the browser; content comes from muhome blocks.
+Guests see a designed landing at `/redpanda/` (not empty muhome blocks).
 
 Full source: [artifacts/php/redpanda/index.php](../artifacts/php/redpanda/index.php)
 

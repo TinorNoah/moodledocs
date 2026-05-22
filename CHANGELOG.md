@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-05-22 — Redpanda home page design
+
+- Guest landing at `/redpanda/`: hero, feature cards, Sign in / Datacouch links (`guest_landing.php`)
+- Logged-in muhome: “Welcome back” HTML block with My courses / Dashboard links
+- Documented guest vs member editing paths in doc 09
+
 ## 2026-05-22 — Final production state (documentation v2)
 
 ### Added

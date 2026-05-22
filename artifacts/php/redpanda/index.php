@@ -3,6 +3,7 @@ require(__DIR__ . '/../config.php');
 
 require_once($CFG->dirroot . '/admin/tool/mutenancy/lib.php');
 require_once($CFG->dirroot . '/admin/tool/muhome/lib.php');
+require_once($CFG->dirroot . '/admin/tool/mutenancy/classes/local/appearance.php');
 
 $tenant = \tool_mutenancy\local\tenant::fetch_by_idnumber('redpanda');
 if (!$tenant || $tenant->archived) {
@@ -26,13 +27,23 @@ if (isloggedin() && !isguestuser()) {
     redirect($muhomeurl);
 }
 
-// Guests: render muhome in this request so tenant context is not lost on redirect.
-$_GET['pageid'] = (int)$page->id;
-$_REQUEST['pageid'] = (int)$page->id;
+// Guests: custom landing at /redpanda/ (muhome HTML blocks do not render for guests in category context).
+require(__DIR__ . '/guest_landing.php');
 
-$muhomedir = realpath($CFG->dirroot . '/admin/tool/muhome');
-if (!$muhomedir || !is_dir($muhomedir)) {
-    throw new moodle_exception('generalexceptionmessage', 'error', '', 'Muhome directory not found');
-}
-chdir($muhomedir);
-require($muhomedir . '/index.php');
+$catcontext = context_coursecat::instance($tenant->categoryid);
+$PAGE->set_context($catcontext);
+$PAGE->set_url(new moodle_url('/redpanda/'));
+$PAGE->set_pagelayout('standard');
+$PAGE->set_title(format_string($tenant->sitefullname ?? $tenant->name));
+$PAGE->set_heading(format_string($tenant->sitefullname ?? $tenant->name));
+$PAGE->add_body_class('redpanda-guest-landing');
+
+$sitename = $tenant->sitefullname ?? $tenant->name;
+$logourl = \tool_mutenancy\local\appearance::get_logo_url(280, 80, (int)$tenant->id);
+$signinurl = (new moodle_url('/redpanda/login/'))->out(false);
+
+echo $OUTPUT->header();
+echo '<div class="container-lg pb-4">';
+redpanda_render_guest_landing($tenant, $signinurl, $logourl ? $logourl->out(false) : null, $sitename);
+echo '</div>';
+echo $OUTPUT->footer();

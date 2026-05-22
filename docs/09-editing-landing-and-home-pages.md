@@ -4,10 +4,10 @@
 
 | What you want to change | Where to edit |
 |-------------------------|----------------|
-| Public `/redpanda` content (blocks, HTML) | **Tenant management → Redpanda → Home pages management** |
+| Public `/redpanda` hero, cards, copy | Server file **`guest_landing.php`** |
 | Logo, site name, login branding | **Tenant appearance** |
-| Same page after login | Same **Redpanda Home** page (cohort-restricted) |
-| Sign-in link on landing | HTML block → `https://learn.datacouch.io/redpanda/login` |
+| Logged-in dashboard welcome + blocks | **Redpanda Home** muhome (edit mode) |
+| Sign-in URL on landing | `guest_landing.php` (default `/redpanda/login/`) |
 
 ---
 
@@ -17,26 +17,26 @@
 
 | Visitor | Experience |
 |---------|------------|
-| Guest | URL stays **`/redpanda/`**; PHP includes muhome page **Redpanda Home** in the same request |
-| Logged in | Redirect to `/admin/tool/muhome/?pageid=2` (or current page id) |
+| Guest | Branded landing at **`/redpanda/`** (hero, cards, Sign in) |
+| Logged in | **Redpanda Home** dashboard at `/admin/tool/muhome/?pageid=2` |
 
-Entry script: [artifacts/php/redpanda/index.php](../artifacts/php/redpanda/index.php)
+MuTMS HTML blocks do **not** render for guests in category context, so the public page uses [guest_landing.php](../artifacts/php/redpanda/guest_landing.php).
 
-### Edit content in Moodle
+### Edit guest landing (public)
 
-**Preferred path (tenant-scoped):**
+Edit on server: `/var/www/html/moodle/public/redpanda/guest_landing.php`
 
-1. **Tenant management → Redpanda → Home pages management**
-2. Open **Redpanda Home**
-3. Turn editing on → edit blocks in **content** region
+Or from repo: [artifacts/php/redpanda/guest_landing.php](../artifacts/php/redpanda/guest_landing.php)
 
-**Alternative (global admin):**
+Logo and site name come from **Tenant appearance** automatically.
 
-**Site administration → Plugins → Custom home pages → Home pages management**
+### Edit logged-in home (members)
 
-Both edit the **same** page if it is scoped to the Redpanda category.
+1. Log in → https://learn.datacouch.io/admin/tool/muhome/?pageid=2  
+2. Turn **Edit mode** on  
+3. Edit the **HTML** welcome block; add **Timeline**, **Calendar**, course blocks as needed  
 
-Direct URL (admins): https://learn.datacouch.io/admin/tool/muhome/?pageid=2
+CLI to reset welcome HTML: `sudo -u www-data php .../redpanda/update_member_welcome_block.php`
 
 ### Page context (critical)
 
