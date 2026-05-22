@@ -1,0 +1,10 @@
+.DS_Store
+*.swp
+*~
+.env
+backup.env
+config.php
+*.dump
+*.sql
+*.tar.gz
+secrets/

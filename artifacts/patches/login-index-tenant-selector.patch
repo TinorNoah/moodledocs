@@ -1,0 +1,19 @@
+--- a/public/login/index.php
++++ b/public/login/index.php
+@@ -403,6 +403,15 @@
+     echo $OUTPUT->box_end();
+ } else {
+ 
++    if (mutenancy_is_active() && empty($CFG->tool_mutenancy_hide_login_selector)) {
++        // Private tenants (loginshow=0) use dedicated entry URLs; hide tenant switcher.
++        $currenttenantid = \tool_mutenancy\local\tenancy::get_current_tenantid();
++        if ($currenttenantid) {
++            $currenttenant = \tool_mutenancy\local\tenant::fetch($currenttenantid);
++            if ($currenttenant && empty($currenttenant->loginshow)) {
++                $CFG->tool_mutenancy_hide_login_selector = true;
++            }
++        }
++    }
+     if (mutenancy_is_active() && empty($CFG->tool_mutenancy_hide_login_selector)) {
+         $tenantselect = new \tool_mutenancy\output\logintenantselector();
+         if ($tenantselect->has_items()) {
